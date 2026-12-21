@@ -211,3 +211,47 @@ function loop(t){document.querySelectorAll('canvas[data-cam]').forEach(c=>{const
  g.fillStyle='#f59e0b';g.textAlign='right';g.fillText('SIMULATED FEED, NOT REAL CCTV',w-10*u,h-10*u)});requestAnimationFrame(loop)}
 load();$('#role').innerHTML=Object.keys(R).map(r=>`<option ${r==S.role?'selected':''}>${r}</option>`).join('');render();requestAnimationFrame(loop);
 </script></body></html>
+<script>
+(() => {
+  const API_BASE = "http://127.0.0.1:8000";
+
+  async function syncBackend() {
+    try {
+      const res = await fetch(`${API_BASE}/api/dashboard`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (typeof toast === "function") {
+        toast("Connected to LossGuard SQLite Backend");
+      }
+      return data;
+    } catch (err) {
+      console.warn("Backend not reachable:", err);
+    }
+  }
+
+  const origSim = window.sim;
+  window.sim = async function(k) {
+    if (typeof origSim === "function") origSim(k);
+    try {
+      await fetch(`${API_BASE}/api/events`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          store_id: "RS002",
+          register_id: "RS002-R1",
+          event_type: k || "no_sale_drawer_open",
+          amount: 45.0,
+          risk_score: 85,
+          flagged: true,
+          notes: "Simulated event from frontend"
+        })
+      });
+      await syncBackend();
+    } catch (err) {
+      console.error("Failed to log event:", err);
+    }
+  };
+
+  syncBackend();
+})();
+</script>
