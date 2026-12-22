@@ -335,3 +335,73 @@ load();$('#role').innerHTML=Object.keys(R).map(r=>`<option ${r==S.role?'selected
   };
 })();
 </script>
+<script>
+(() => {
+  const CASE = "Card sale was refunded in cash";
+  const view = document.createElement("dialog");
+  view.style.cssText = "width:min(720px,94vw);max-height:88vh;background:#181a33;color:#fff;border-radius:12px;padding:20px";
+  view.innerHTML = `
+    <h2>Investigation: T0068</h2>
+    <p><b>SIMULATED DEMO DATA.</b> Needs review, not proof of wrongdoing.</p>
+    <h3>POS record</h3>
+    <p>Store RS002, register RS002-R2<br>11:40 AM: card sale $46.00<br>1:00 PM: cash refund $46.00</p>
+    <h3>Video</h3>
+    <canvas data-cam="CAM-04" width="640" height="360" style="display:block;width:100%;max-width:360px;border-radius:8px"></canvas>
+    <h3>Staff headset (add-on)</h3>
+    <label>Store setting:
+      <select>
+        <option value="off">Off (default)</option>
+        <option value="text">Transcript only</option>
+        <option value="both">Transcript and audio</option>
+      </select>
+    </label>
+    <div class="talk"></div>
+    <h3>Investigator decision</h3>
+    <button data-d="Explained">Explained</button>
+    <button data-d="Follow up">Follow up</button>
+    <button data-d="Escalate">Escalate</button>
+    <p class="result">No decision yet.</p>
+    <form method="dialog"><button>Close</button></form>`;
+  view.querySelector("canvas").dataset.clip = new Date(2026, 11, 21, 13, 0, 0).getTime();
+  document.body.append(view);
+
+  const talk = view.querySelector(".talk");
+  const lines = [
+    ["Staff", "How can I help?"],
+    ["Customer", "I'd like to return this."],
+    ["Staff", "Sure, I can give you cash."]
+  ];
+  function showTalk(mode) {
+    if (mode === "off") {
+      talk.innerHTML = "<p>Recording is off for this store.</p>";
+      return;
+    }
+    const text = lines.map(([who, said]) =>
+      "<p><b>" + who + ":</b> " + said.replace(/(return|cash|refund)/gi, "<mark>$1</mark>") + "</p>").join("");
+    const audio = mode === "both"
+      ? "Audio clip: placeholder, no recording in this demo."
+      : "Audio deleted after conversion.";
+    talk.innerHTML = "<p><i>Automatic transcript, may contain errors.</i></p>" + text +
+      "<p>" + audio + "</p><p>Requires staff notice, customer notice and any consent the law requires.</p>";
+  }
+  const select = view.querySelector("select");
+  select.onchange = () => showTalk(select.value);
+  showTalk("off");
+
+  view.querySelectorAll("[data-d]").forEach(b => b.onclick = () => {
+    view.querySelector(".result").textContent = "Decision: " + b.dataset.d + " (demo only, not saved)";
+  });
+
+  new MutationObserver(() => {
+    document.querySelectorAll("dialog tr:not([data-inv])").forEach(row => {
+      if (row.cells.length === 5 && row.cells[2].textContent === CASE) {
+        row.dataset.inv = "1";
+        const button = document.createElement("button");
+        button.textContent = "Investigate";
+        button.onclick = () => view.showModal();
+        row.insertCell().append(button);
+      }
+    });
+  }).observe(document.body, { childList: true, subtree: true });
+})();
+</script>
