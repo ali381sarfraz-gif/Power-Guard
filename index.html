@@ -210,7 +210,23 @@ function loop(t){document.querySelectorAll('canvas[data-cam]').forEach(c=>{const
  g.font=11*u+'px sans-serif';g.fillText(fmt(clip?clip-3e4+(t%6e4):Date.now()),10*u,h-10*u);
  g.fillStyle='#f59e0b';g.textAlign='right';g.fillText('SIMULATED FEED, NOT REAL CCTV',w-10*u,h-10*u)});requestAnimationFrame(loop)}
 load();$('#role').innerHTML=Object.keys(R).map(r=>`<option ${r==S.role?'selected':''}>${r}</option>`).join('');render();requestAnimationFrame(loop);
-</script></body></html>
+</script><script>
+/* Online copy (no Python server): use saved demo data so the sections still open */
+(() => {
+  const SAVED = {"/api/discrepancies": [{"store": "DT001", "reference": "T0064", "reason": "Refund has no matching original sale"}, {"store": "RS002", "reference": "T0066", "reason": "Refund went to a different card than the sale"}, {"store": "RS002", "reference": "T0068", "reason": "Card sale was refunded in cash"}, {"store": "DT001", "reference": "T0063", "reason": "Approved on POS but not settled"}, {"store": "DT001", "reference": "PR-GHOST", "reason": "Settled but not found in POS"}, {"store": "HW003", "reference": "T0070", "reason": "Possible duplicate card charge"}, {"store": "HW003", "reference": "T0072", "reason": "Sale voided long after payment"}, {"store": "LK004", "reference": "T0074", "reason": "Amount changed after the sale"}, {"store": "RS002", "reference": "SPLIT-ODD", "reason": "One card charged 3 or more times in one sale"}], "/api/discrepancy-summary": [{"store": "HW003", "reference": "T0072", "reason": "Sale voided long after payment", "amount_cents": 8800, "severity": "High"}, {"store": "RS002", "reference": "T0066", "reason": "Refund went to a different card than the sale", "amount_cents": 7800, "severity": "High"}, {"store": "DT001", "reference": "T0064", "reason": "Refund has no matching original sale", "amount_cents": 5400, "severity": "High"}, {"store": "RS002", "reference": "T0068", "reason": "Card sale was refunded in cash", "amount_cents": 4600, "severity": "High"}, {"store": "DT001", "reference": "T0063", "reason": "Approved on POS but not settled", "amount_cents": 6500, "severity": "Medium"}, {"store": "DT001", "reference": "PR-GHOST", "reason": "Settled but not found in POS", "amount_cents": 4200, "severity": "Medium"}, {"store": "HW003", "reference": "T0070", "reason": "Possible duplicate card charge", "amount_cents": 3999, "severity": "Medium"}, {"store": "LK004", "reference": "T0074", "reason": "Amount changed after the sale", "amount_cents": 2000, "severity": "Medium"}, {"store": "RS002", "reference": "SPLIT-ODD", "reason": "One card charged 3 or more times in one sale", "amount_cents": 3996, "severity": "Low"}], "/api/cash-risk": [{"store": "RS002", "register": "RS002-R2", "staff": "C-201", "short_cents": 11500, "score": 87, "level": "Review", "reasons": ["Drawer short on 3 of 5 shifts", "6 cash voids, usual is 1.5", "4 no-sale drawer opens, usual is 1", "Cash refunds with no original sale: 1"]}, {"store": "DT001", "register": "DT001-R1", "staff": "C-101", "short_cents": 800, "score": 15, "level": "Normal", "reasons": ["Drawer short on 1 of 5 shifts"]}, {"store": "HW003", "register": "HW003-R1", "staff": "C-301", "short_cents": 0, "score": 0, "level": "Normal", "reasons": []}, {"store": "LK004", "register": "LK004-R1", "staff": "C-401", "short_cents": 0, "score": 0, "level": "Normal", "reasons": []}]};
+  const realFetch = window.fetch.bind(window);
+  window.fetch = async (url, options) => {
+    const data = SAVED[url];
+    if (!data) return realFetch(url, options);
+    try {
+      const res = await realFetch(url, options);
+      if (res.ok) return res;
+    } catch (e) {}
+    return new Response(JSON.stringify(data), { headers: { "Content-Type": "application/json" } });
+  };
+})();
+</script>
+</body></html>
 <script>
 (() => {
   const API_BASE = "http://127.0.0.1:8000";
