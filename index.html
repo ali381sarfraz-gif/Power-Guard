@@ -255,3 +255,24 @@ load();$('#role').innerHTML=Object.keys(R).map(r=>`<option ${r==S.role?'selected
   syncBackend();
 })();
 </script>
+<script>
+(() => {
+  const button = document.createElement("button");
+  button.textContent = "Card Discrepancies";
+  button.style.cssText = "position:fixed;right:20px;bottom:20px;z-index:999;padding:12px 18px;border:0;border-radius:10px;background:#7c3aed;color:#fff;cursor:pointer";
+  const box = document.createElement("dialog");
+  box.style.cssText = "background:#181a33;color:#fff;border-radius:12px;padding:20px";
+  document.body.append(button, box);
+
+  button.onclick = async () => {
+    const alerts = await (await fetch("/api/discrepancies")).json();
+    box.innerHTML = "<h2>Card discrepancies: needs review</h2><table cellpadding='8'></table><form method='dialog'><button>Close</button></form>";
+    const table = box.querySelector("table");
+    alerts.forEach(a => {
+      const row = table.insertRow();
+      [a.store, a.reference, a.reason].forEach(v => row.insertCell().textContent = v);
+    });
+    box.showModal();
+  };
+})();
+</script>

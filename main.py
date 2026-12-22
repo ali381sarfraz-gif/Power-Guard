@@ -140,3 +140,19 @@ def serve_frontend():
     if html_path.exists():
         return FileResponse(html_path, media_type="text/html")
     return "<h2>Place index.html next to Main .py</h2>"
+
+from adapters.simulator import generate
+from rules.refunds import check_refunds
+from rules.settlement import check_settlement
+
+
+@app.get("/api/discrepancies")
+def get_discrepancies():
+    transactions, batches, _ = generate()
+    alerts = []
+    for refund, reason in check_refunds(transactions):
+        alerts.append({"store": refund.store_id,
+                       "reference": refund.transaction_id, "reason": reason})
+    for store, reference, reason in check_settlement(transactions, batches):
+        alerts.append({"store": store, "reference": reference, "reason": reason})
+    return alerts
