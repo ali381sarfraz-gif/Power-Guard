@@ -276,3 +276,33 @@ load();$('#role').innerHTML=Object.keys(R).map(r=>`<option ${r==S.role?'selected
   };
 })();
 </script>
+<script>
+(() => {
+  const button = [...document.querySelectorAll("button")].find(b => b.textContent === "Card Discrepancies");
+  if (!button) return;
+  const view = document.createElement("dialog");
+  view.style.cssText = "width:min(820px,94vw);max-height:88vh;background:#181a33;color:#fff;border-radius:12px;padding:20px";
+  document.body.append(view);
+  const money = c => "$" + (c / 100).toFixed(2);
+  const colours = { High: "#fca5a5", Medium: "#fcd34d", Low: "#93c5fd" };
+
+  button.onclick = async () => {
+    const rows = await (await fetch("/api/discrepancy-summary")).json();
+    const sum = list => money(list.reduce((total, r) => total + r.amount_cents, 0));
+    view.innerHTML = "<h2>Card discrepancies: needs review</h2><p><b>SIMULATED DATA.</b> Amounts under review, not confirmed losses.</p><h3 class='total'></h3><p class='levels'></p><div style='overflow-x:auto'><table cellpadding='8'><tr><th>Store</th><th>Reference</th><th>Reason</th><th>Amount</th><th>Severity</th></tr></table></div><form method='dialog'><button>Close</button></form>";
+    view.querySelector(".total").textContent = rows.length + " alerts, " + sum(rows) + " under review";
+    view.querySelector(".levels").textContent = Object.keys(colours).map(level => {
+      const list = rows.filter(r => r.severity === level);
+      return level + ": " + list.length + " (" + sum(list) + ")";
+    }).join(" | ");
+    const table = view.querySelector("table");
+    rows.forEach(r => {
+      const row = table.insertRow();
+      [r.store, r.reference, r.reason, money(r.amount_cents), r.severity]
+        .forEach(v => row.insertCell().textContent = v);
+      row.cells[4].style.color = colours[r.severity];
+    });
+    view.showModal();
+  };
+})();
+</script>

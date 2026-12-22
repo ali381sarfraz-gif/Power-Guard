@@ -160,3 +160,30 @@ def get_discrepancies():
         alerts.append({"store": store, "reference": reference, "reason": reason})
     return alerts
 
+
+@app.get("/api/discrepancy-summary")
+def get_discrepancy_summary():
+    transactions, batches, _ = generate()
+    by_id = {t.transaction_id: t for t in transactions}
+    lines = {l.processor_reference: l for b in batches for l in b.lines}
+    rows = get_discrepancies()
+    for row in rows:
+        ref, reason = row["reference"], row["reason"]
+        if ref in by_id:
+            t = by_id[ref]
+            amount = t.amount_cents
+            if reason == "Amount changed after the sale":
+                amount = abs(by_id[t.original_transaction_id].amount_cents - amount)
+        elif ref in lines:
+            amount = lines[ref].amount_cents
+        else:
+            amount = sum(t.amount_cents for t in transactions if t.sale_id == ref)
+        row["amount_cents"] = amount
+        if "refund" in reason.lower() or "voided" in reason:
+            row["severity"] = "High"
+        elif "3 or more" in reason:
+            row["severity"] = "Low"
+        else:
+            row["severity"] = "Medium"
+    order = {"High": 0, "Medium": 1, "Low": 2}
+    return sorted(rows, key=lambda r: (order[r["severity"]], -r["amount_cents"]))
