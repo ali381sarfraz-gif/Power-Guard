@@ -155,4 +155,8 @@ def get_discrepancies():
                        "reference": refund.transaction_id, "reason": reason})
     for store, reference, reason in check_settlement(transactions, batches):
         alerts.append({"store": store, "reference": reference, "reason": reason})
+    from rules.anomalies import check_anomalies
+    for store, reference, reason in check_anomalies(transactions):
+        alerts.append({"store": store, "reference": reference, "reason": reason})
     return alerts
+
