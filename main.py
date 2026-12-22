@@ -187,3 +187,11 @@ def get_discrepancy_summary():
             row["severity"] = "Medium"
     order = {"High": 0, "Medium": 1, "Low": 2}
     return sorted(rows, key=lambda r: (order[r["severity"]], -r["amount_cents"]))
+
+
+from rules.cash import cash_risk
+
+
+@app.get("/api/cash-risk")
+def get_cash_risk():
+    return cash_risk()
