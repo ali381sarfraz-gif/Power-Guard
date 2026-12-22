@@ -366,23 +366,34 @@ load();$('#role').innerHTML=Object.keys(R).map(r=>`<option ${r==S.role?'selected
   document.body.append(view);
 
   const talk = view.querySelector(".talk");
-  const lines = [
-    ["Staff", "How can I help?"],
-    ["Customer", "I'd like to return this."],
-    ["Staff", "Sure, I can give you cash."]
+  // Made-up demo events: [time, register action, who spoke, words, mismatch]
+  const events = [
+    ["1:00:02", "", "Staff", "How can I help?"],
+    ["1:00:05", "", "Customer", "I'd like to return this."],
+    ["1:00:09", "Return started for the 11:40 AM card sale"],
+    ["1:00:12", "Item returned: $46.00"],
+    ["1:00:15", "", "Staff", "Sure, I can give you cash."],
+    ["1:00:18", "Refund method: CASH (customer paid by card)", "", "", true],
+    ["1:00:19", "Cash drawer opened"],
+    ["1:00:21", "Cash refund completed: $46.00"]
   ];
   function showTalk(mode) {
-    if (mode === "off") {
-      talk.innerHTML = "<p>Recording is off for this store.</p>";
-      return;
-    }
-    const text = lines.map(([who, said]) =>
-      "<p><b>" + who + ":</b> " + said.replace(/(return|cash|refund)/gi, "<mark>$1</mark>") + "</p>").join("");
-    const audio = mode === "both"
-      ? "Audio clip: placeholder, no recording in this demo."
-      : "Audio deleted after conversion.";
-    talk.innerHTML = "<p><i>Automatic transcript, may contain errors.</i></p>" + text +
-      "<p>" + audio + "</p><p>Requires staff notice, customer notice and any consent the law requires.</p>";
+    const rows = events.map(([time, action, who, said, bad]) => {
+      let talkText = "";
+      if (who && mode !== "off") {
+        talkText = "<b>" + who + ":</b> " + said.replace(/(return|cash|refund)/gi, "<mark>$1</mark>");
+      }
+      if (!action && !talkText) return "";
+      return "<tr" + (bad ? " style='background:rgba(255,170,0,.25)'" : "") + "><td style='white-space:nowrap'>" + time +
+        "</td><td>" + (bad ? "&#9888; <b>" + action + "</b>" : action) + "</td><td>" + talkText + "</td></tr>";
+    }).join("");
+    const note = mode === "off"
+      ? "Recording is off for this store. Only register actions are shown."
+      : "Automatic transcript, may contain errors. " + (mode === "both"
+        ? "Audio clip: placeholder, no recording in this demo."
+        : "Audio deleted after conversion.") + " Requires staff notice, customer notice and any consent the law requires.";
+    talk.innerHTML = "<h3>Register timeline</h3><table style='width:100%'><tr><th>Time</th><th>Register</th><th>Audio transcript</th></tr>" +
+      rows + "</table><p><b>Mismatch:</b> paid by card, refunded in cash.</p><p><i>" + note + "</i></p>";
   }
   const select = view.querySelector("select");
   select.onchange = () => showTalk(select.value);
